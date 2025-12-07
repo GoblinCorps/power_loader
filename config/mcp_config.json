@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "power-loader": {
+      "type": "sse",
+      "url": "http://localhost:3000/sse/"
+    }
+  }
+}

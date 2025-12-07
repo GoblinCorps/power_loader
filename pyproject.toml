@@ -1,0 +1,33 @@
+[project]
+name = "claude-code-power-loader"
+version = "0.1.0"
+description = "Multi-platform chat bot framework for persistent Claude Code access"
+readme = "README.md"
+requires-python = ">=3.11"
+license = {text = "MIT"}
+authors = [
+    {name = "John", email = "john@example.com"}
+]
+dependencies = [
+    "discord.py>=2.3.0",
+    "fastmcp>=0.2.0",
+    "pyyaml>=6.0",
+    "inotify>=0.2.10",
+    "aiohttp>=3.9.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4.0",
+    "pytest-asyncio>=0.21.0",
+]
+
+[project.scripts]
+power-loader = "power_loader.main:entry_point"
+
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["power_loader", "power_loader.adapters", "power_loader.processes"]
