@@ -28,19 +28,19 @@ class CachedMessage:
 class DiscordAdapter(ChatAdapter):
     """Discord platform adapter using discord.py"""
 
-    def __init__(self, token_file: str, command_prefix: str = "@claude", trio_bot_ids: Dict[str, str] = None):
+    def __init__(self, token_file: str, command_prefix: str = "@claude", peer_bots: Dict[str, str] = None):
         """Initialize Discord adapter
 
         Args:
             token_file: Path to file containing Discord bot token
             command_prefix: Prefix to trigger bot (default: @claude, uses mentions)
-            trio_bot_ids: Dict mapping bot user IDs to display names for the trio
-                         (Frick, Frack, Contraption). Messages from these bots
-                         bypass mention checks and always trigger processing.
+            peer_bots: Dict mapping bot user IDs to display names for peer bots.
+                      Messages from these bots bypass mention checks and always
+                      trigger processing (enables "overhearing" between team members).
         """
         self.token_file = Path(token_file)
         self.command_prefix = command_prefix
-        self.trio_bot_ids = trio_bot_ids or {}
+        self.peer_bots = peer_bots or {}
         self.client: Optional[discord.Client] = None
         self.message_queue: asyncio.Queue[ChatMessage] = asyncio.Queue()
         self._typing_tasks = {}  # Track typing indicator tasks
@@ -81,7 +81,7 @@ class DiscordAdapter(ChatAdapter):
             channel_id = f"discord:{message.channel.id}"
 
             # Cache ALL messages (including own) for conversation history
-            # This must happen before the early return so sequential goblin
+            # This must happen before the early return so sequential peer
             # counting includes our own messages
             self._cache_message(
                 channel_id=channel_id,
@@ -109,23 +109,23 @@ class DiscordAdapter(ChatAdapter):
             is_dm = isinstance(message.channel, discord.DMChannel)
             is_mentioned = self.client.user in message.mentions
 
-            # Trio bypass: messages from other trio bots always trigger processing
+            # Peer bypass: messages from peer bots always trigger processing
             # (they don't need to mention us - we always "listen" to each other)
-            is_trio_message = str(message.author.id) in self.trio_bot_ids
+            is_peer_message = str(message.author.id) in self.peer_bots
 
-            if not is_dm and not is_mentioned and not is_trio_message:
+            if not is_dm and not is_mentioned and not is_peer_message:
                 logger.debug(f"Not mentioned in non-DM channel. Mentions: {message.mentions}")
                 return
 
-            if is_trio_message:
-                logger.info(f"Trio message from {self.trio_bot_ids.get(str(message.author.id), message.author.name)}")
-                # For trio messages, preserve ALL mentions (including self) as readable names
+            if is_peer_message:
+                logger.info(f"Peer message from {self.peer_bots.get(str(message.author.id), message.author.name)}")
+                # For peer messages, preserve ALL mentions (including self) as readable names
                 # This lets bots distinguish "I'm being addressed" vs "I'm overhearing"
-                content = self._transform_trio_mentions(message.content).strip()
+                content = self._transform_peer_mentions(message.content).strip()
             else:
-                # For non-trio messages, remove self-mention then transform remaining trio mentions
+                # For non-peer messages, remove self-mention then transform remaining peer mentions
                 content = message.content.replace(f'<@{self.client.user.id}>', '').strip()
-                content = self._transform_trio_mentions(content)
+                content = self._transform_peer_mentions(content)
 
             # Detect slash commands (e.g., /stop, /clear)
             command = None
@@ -170,25 +170,25 @@ class DiscordAdapter(ChatAdapter):
                     for p in processed
                 ]
 
-            # Compute overheard status for trio messages (loop prevention)
+            # Compute overheard status for peer messages (loop prevention)
             is_overheard = False
-            sequential_goblin_count = 0
-            if is_trio_message:
+            sequential_peer_count = 0
+            if is_peer_message:
                 # Check if we (the receiving bot) were mentioned
-                self_display_name = self.trio_bot_ids.get(str(self.client.user.id))
+                self_display_name = self.peer_bots.get(str(self.client.user.id))
                 if self_display_name and f'@{self_display_name}' not in content:
                     is_overheard = True
 
-                # Count consecutive goblin messages from the end of recent_conversation
-                trio_names = set(self.trio_bot_ids.values())
+                # Count consecutive peer messages from the end of recent_conversation
+                peer_names = set(self.peer_bots.values())
                 if recent_conversation:
                     for msg in reversed(recent_conversation):
-                        if msg['user_name'] in trio_names:
-                            sequential_goblin_count += 1
+                        if msg['user_name'] in peer_names:
+                            sequential_peer_count += 1
                         else:
                             break
-                # Add 1 for the current message (which is also from a goblin)
-                sequential_goblin_count += 1
+                # Add 1 for the current message (which is also from a peer)
+                sequential_peer_count += 1
 
             # Create ChatMessage and queue it
             chat_msg = ChatMessage(
@@ -203,7 +203,7 @@ class DiscordAdapter(ChatAdapter):
                 processed_attachments=processed_attachments,
                 command=command,
                 is_overheard=is_overheard,
-                sequential_goblin_count=sequential_goblin_count
+                sequential_peer_count=sequential_peer_count
             )
 
             await self.message_queue.put(chat_msg)
@@ -226,8 +226,8 @@ class DiscordAdapter(ChatAdapter):
             # Remove self-mention from content
             content = after.content.replace(f'<@{self.client.user.id}>', '').strip()
 
-            # Transform other trio bot mentions to readable names
-            content = self._transform_trio_mentions(content)
+            # Transform other peer bot mentions to readable names
+            content = self._transform_peer_mentions(content)
 
             if not content:
                 return
@@ -544,18 +544,18 @@ class DiscordAdapter(ChatAdapter):
 
         return re.sub(pattern, replace_mention, content)
 
-    def _transform_trio_mentions(self, content: str) -> str:
-        """Transform trio bot mentions from <@user_id> to @display_name format
+    def _transform_peer_mentions(self, content: str) -> str:
+        """Transform peer bot mentions from <@user_id> to @display_name format
 
-        This preserves context about which trio member was mentioned, helping bots
+        This preserves context about which peer was mentioned, helping bots
         understand whether to respond directly or as an interjection.
 
         Args:
             content: Message content with potential <@user_id> mentions
 
         Returns:
-            Content with trio bot mentions converted to @display_name format
+            Content with peer bot mentions converted to @display_name format
         """
-        for bot_id, display_name in self.trio_bot_ids.items():
+        for bot_id, display_name in self.peer_bots.items():
             content = content.replace(f'<@{bot_id}>', f'@{display_name}')
         return content

@@ -20,9 +20,9 @@ class ChatMessage:
     processed_attachments: Optional[List[dict]] = None
     # Slash command (e.g., "stop", "clear") - if set, content is ignored
     command: Optional[str] = None
-    # Overheard message metadata (for trio bot loop prevention)
+    # Overheard message metadata (for peer bot loop prevention)
     is_overheard: bool = False  # True when receiving bot wasn't mentioned
-    sequential_goblin_count: int = 0  # Number of consecutive goblin messages
+    sequential_peer_count: int = 0  # Number of consecutive peer messages
 
 
 @dataclass

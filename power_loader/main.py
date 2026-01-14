@@ -72,11 +72,11 @@ async def main():
             discord_adapter = DiscordAdapter(
                 token_file=str(token_file),
                 command_prefix=discord_config.get('command_prefix', '@claude'),
-                trio_bot_ids=discord_config.get('trio_bot_ids', {})
+                peer_bots=discord_config.get('peer_bots', {})
             )
             adapters.append(discord_adapter)
-            trio_count = len(discord_config.get('trio_bot_ids', {}))
-            logger.info(f"Discord adapter enabled (trio_bot_ids: {trio_count})")
+            peer_count = len(discord_config.get('peer_bots', {}))
+            logger.info(f"Discord adapter enabled (peer_bots: {peer_count})")
         except Exception as e:
             logger.error(f"Failed to initialize Discord adapter: {e}")
 

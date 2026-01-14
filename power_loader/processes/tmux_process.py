@@ -33,8 +33,8 @@ def format_message_for_claude(message: ChatMessage) -> str:
 
     # Add interjection guidelines for overheard messages (loop prevention)
     if message.is_overheard:
-        if message.sequential_goblin_count >= 3:
-            parts.append(f"<interjection_guidelines>LOOP RISK: {message.sequential_goblin_count} sequential goblin messages. Do not respond unless contributing task work.</interjection_guidelines>")
+        if message.sequential_peer_count >= 3:
+            parts.append(f"<interjection_guidelines>LOOP RISK: {message.sequential_peer_count} sequential peer messages. Do not respond unless contributing task work.</interjection_guidelines>")
         else:
             parts.append("<interjection_guidelines>You are overhearing. Only interject per guidelines.</interjection_guidelines>")
 
