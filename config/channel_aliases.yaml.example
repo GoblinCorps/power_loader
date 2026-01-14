@@ -1,0 +1,20 @@
+# Channel Aliases Configuration
+# Maps platform:channel_id to config paths
+#
+# Only channels listed here will be processed.
+# This acts as a whitelist and config router.
+#
+# Format:
+#   "platform:channel_id": "config/path"
+#
+# The config path determines which settings.json and mcp_config.json
+# to use for that channel. Settings are inherited hierarchically:
+#   config/settings.json → config/discord/settings.json → config/discord/my-channel/settings.json
+
+channels:
+  # Discord channels
+  # "discord:123456789012345678": "discord/general"
+  # "discord:234567890123456789": "discord/dev-team"
+
+  # DM channels (no mention required)
+  # "discord:345678901234567890": "discord/dm-user"

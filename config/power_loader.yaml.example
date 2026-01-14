@@ -1,0 +1,32 @@
+# Power Loader Configuration Example
+# Copy to power_loader.yaml and customize for your deployment
+
+instance:
+  name: default
+  tmux_prefix: "claude-"
+  mcp_port: 3000
+
+adapters:
+  discord:
+    enabled: true
+    # Path to file containing your Discord bot token
+    token_file: ~/.secrets/discord-bot-token
+    command_prefix: "@claude"
+
+    # Peer bot IDs for multi-agent teams (optional)
+    # Messages from these bots bypass mention checks (overhearing)
+    # Format: "bot_user_id": "display_name"
+    peer_bots:
+      # "123456789012345678": "Coordinator"
+      # "234567890123456789": "Developer"
+      # "345678901234567890": "Operations"
+
+processes:
+  idle_timeout_seconds: 3600
+
+# Loop prevention for multi-agent teams
+loop_prevention:
+  warn_after: 3  # Sequential peer messages before warning
+
+logging:
+  level: INFO

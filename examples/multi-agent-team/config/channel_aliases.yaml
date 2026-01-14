@@ -1,0 +1,9 @@
+# Channel Aliases - Multi-Agent Team Example
+# All agents should have the same shared channels configured
+
+channels:
+  # Shared team channel - all agents listen here
+  "discord:TEAM_CHANNEL_ID": "discord/team"
+
+  # Individual DM channels (optional)
+  # "discord:COORDINATOR_DM_ID": "discord/dm-coordinator"

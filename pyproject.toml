@@ -6,7 +6,7 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = {text = "MIT"}
 authors = [
-    {name = "John", email = "john@example.com"}
+    {name = "John McCardle", email = "mccardle.john@gmail.com"}
 ]
 dependencies = [
     "discord.py>=2.3.0",

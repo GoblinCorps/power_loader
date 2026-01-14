@@ -1,0 +1,28 @@
+# Power Loader Configuration - Multi-Agent Team Example
+# Each agent runs as a separate instance with its own config
+
+instance:
+  name: coordinator  # Change per instance: coordinator, developer, operations
+  tmux_prefix: "coordinator-"
+  mcp_port: 3000  # Use different ports: 3000, 3001, 3002
+
+adapters:
+  discord:
+    enabled: true
+    token_file: ~/.secrets/discord-coordinator  # Different token per bot
+    command_prefix: "@coordinator"
+
+    # All team members listed so agents can "overhear" each other
+    peer_bots:
+      "COORDINATOR_BOT_ID": "Coordinator"
+      "DEVELOPER_BOT_ID": "Developer"
+      "OPERATIONS_BOT_ID": "Operations"
+
+processes:
+  idle_timeout_seconds: 3600
+
+loop_prevention:
+  warn_after: 3
+
+logging:
+  level: INFO
